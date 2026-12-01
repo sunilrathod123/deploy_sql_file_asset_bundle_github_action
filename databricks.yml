@@ -1,0 +1,54 @@
+
+# Databricks Asset Bundle configuration
+# https://docs.databricks.com/en/dev-tools/bundles/settings.html
+
+bundle:
+  name: deploy_sql_file_asset_bundle_github_action
+
+include:
+  - resources/*.yml
+
+variables:
+  warehouse_id:
+    description: The SQL warehouse ID to use
+    default: "2931668415550315"
+
+  catalog:
+    description: The catalog to use
+
+  schema:
+    description: The schema to use
+
+  env:
+    description: The environment name
+
+targets:
+
+  # Development deployment
+  dev:
+    mode: development
+    default: true
+
+    workspace:
+      host: https://dbc-570cce96-0405.cloud.databricks.com
+
+    variables:
+      catalog: dev
+      schema: bronze
+      env: dev
+
+  # Production deployment
+  prod:
+    mode: production
+
+    workspace:
+      host: https://dbc-570cce96-0405.cloud.databricks.com
+      root_path: /Users/sunilrathodm3@gmail.com/.bundle/${bundle.name}/${bundle.target}
+
+    variables:
+      catalog: nnbu
+      schema: gold
+      env: prod
+
+    run_as:
+      user_name: sunilrathodm3@gmail.com

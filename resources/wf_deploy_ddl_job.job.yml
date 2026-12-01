@@ -1,0 +1,37 @@
+resources:
+  jobs:
+    wf_deploy_ddl_job:
+      name: wf_deploy_ddl_job
+      tasks:
+        - task_key: run_ddl_scripts
+          disabled: false
+          email_notifications: {}
+          environment_key: run_ddl_scripts_environment
+          notebook_task:
+            notebook_path: ../src/sql_file_runner.ipynb
+            base_parameters:
+              env: ${var.env}
+              sql_file_regex: .sql
+            source: WORKSPACE
+          run_if: ALL_SUCCESS
+          timeout_seconds: 0
+          webhook_notifications: {}
+      email_notifications:
+        no_alert_for_skipped_runs: false
+        on_failure:
+          - sunilrathodm3@gmail.com
+        on_success:
+          - sunilrathodm3@gmail.com
+      environments:
+        - environment_key: run_ddl_scripts_environment
+          spec:
+            environment_version: "5"
+      max_concurrent_runs: 1
+      notification_settings:
+        no_alert_for_canceled_runs: false
+        no_alert_for_skipped_runs: false
+      performance_target: PERFORMANCE_OPTIMIZED
+      queue:
+        enabled: true
+      timeout_seconds: 0
+      webhook_notifications: {}
