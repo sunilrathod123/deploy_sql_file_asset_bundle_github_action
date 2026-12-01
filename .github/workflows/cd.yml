@@ -5,94 +5,99 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: databricks-asset-bundle-deployment
-  cancel-in-progress: false
-
 jobs:
 
-  # -----------------------------------
-  # JOB 1: VALIDATE ASSET BUNDLE
-  # -----------------------------------
-  validate:
-    name: Validate Asset Bundle
+  # ---------------------------------
+  # 1. VALIDATE DEVELOPMENT BUNDLE
+  # ---------------------------------
+  validate-dev:
+    name: Validate Dev Bundle
     runs-on: ubuntu-latest
+    environment: dev
+
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_DEV }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_DEV }}
 
     steps:
-      - name: Checkout GitHub repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
       - name: Validate Dev Bundle
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_DEV }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_DEV }}
-        run: |
-          databricks bundle validate -t dev
+        run: databricks bundle validate -t dev
 
-      - name: Validate Prod Bundle
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_PROD }}
-        run: |
-          databricks bundle validate -t prod
-
-
-  # -----------------------------------
-  # JOB 2: DEPLOY TO DEVELOPMENT
-  # -----------------------------------
+  # ---------------------------------
+  # 2. DEPLOY DEVELOPMENT
+  # ---------------------------------
   deploy-dev:
     name: Deploy to Development
-    needs: validate
     runs-on: ubuntu-latest
-
+    needs: validate-dev
     environment: dev
 
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_DEV }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_DEV }}
+
     steps:
-      - name: Checkout GitHub repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
-      - name: Deploy Dev Asset Bundle
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_DEV }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_DEV }}
-        run: |
-          databricks bundle deploy -t dev
+      - name: Deploy Dev Bundle
+        run: databricks bundle deploy -t dev
 
+  # ---------------------------------
+  # 3. VALIDATE PRODUCTION BUNDLE
+  # ---------------------------------
+  validate-prod:
+    name: Validate Prod Bundle
+    runs-on: ubuntu-latest
+    needs: deploy-dev
 
-  # -----------------------------------
-  # JOB 3: PRODUCTION DEPLOYMENT
-  # -----------------------------------
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_PROD }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Validate Prod Bundle
+        run: databricks bundle validate -t prod
+
+  # ---------------------------------
+  # 4. DEPLOY PRODUCTION
+  # ---------------------------------
   deploy-prod:
     name: Deploy to Production
-    needs: deploy-dev
     runs-on: ubuntu-latest
-
-    # Wait for approval from GitHub environment reviewer
+    needs: validate-prod
     environment: prod
 
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_PROD }}
+
     steps:
-      - name: Checkout GitHub repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install Databricks CLI
         uses: databricks/setup-cli@main
 
-      - name: Deploy Production Asset Bundle
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_PROD }}
-        run: |
-          databricks bundle deploy -t prod
-
+      - name: Deploy Prod Bundle
+        run: databricks bundle deploy -t prod
