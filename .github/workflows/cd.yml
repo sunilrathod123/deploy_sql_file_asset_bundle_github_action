@@ -78,9 +78,8 @@ jobs:
 
       - name: Validate Prod Bundle
         run: databricks bundle validate -t prod
-
   # ---------------------------------
-  # 4. DEPLOY PRODUCTION
+  # 4. DEPLOY PRODUCTIONf
   # ---------------------------------
   deploy-prod:
     name: Deploy to Production
