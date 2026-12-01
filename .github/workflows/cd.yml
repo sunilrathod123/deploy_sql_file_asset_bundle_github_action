@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: databricks-asset-bundle-deployment
+  cancel-in-progress: false
+
 jobs:
 
   # ---------------------------------
@@ -34,6 +38,7 @@ jobs:
       - name: Validate Dev Bundle
         run: databricks bundle validate -t dev
 
+
   # ---------------------------------
   # 2. DEPLOY DEVELOPMENT
   # ---------------------------------
@@ -57,6 +62,11 @@ jobs:
       - name: Deploy Dev Bundle
         run: databricks bundle deploy -t dev
 
+      # Execute DDL job once after deployment
+      - name: Run DDL Job in Development
+        run: databricks bundle run -t dev wf_deploy_ddl_job
+
+
   # ---------------------------------
   # 3. VALIDATE PRODUCTION BUNDLE
   # ---------------------------------
@@ -78,14 +88,19 @@ jobs:
 
       - name: Validate Prod Bundle
         run: databricks bundle validate -t prod
+
+
   # ---------------------------------
-  # 4. DEPLOY PRODUCTIONf
+  # 4. DEPLOY PRODUCTION
   # ---------------------------------
   deploy-prod:
     name: Deploy to Production
     runs-on: ubuntu-latest
     needs: validate-prod
-    environment: prod
+
+    # GitHub approval required before production deployment
+    environment:
+      name: prod
 
     env:
       DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
@@ -100,3 +115,7 @@ jobs:
 
       - name: Deploy Prod Bundle
         run: databricks bundle deploy -t prod
+
+      # Execute DDL job once after production deployment
+      - name: Run DDL Job in Production
+        run: databricks bundle run -t prod wf_deploy_ddl_job
