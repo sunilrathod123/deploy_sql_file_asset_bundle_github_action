@@ -1,0 +1,98 @@
+
+name: Databricks Asset Bundle CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: databricks-asset-bundle-deployment
+  cancel-in-progress: false
+
+jobs:
+
+  # -----------------------------------
+  # JOB 1: VALIDATE ASSET BUNDLE
+  # -----------------------------------
+  validate:
+    name: Validate Asset Bundle
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout GitHub repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Validate Dev Bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_DEV }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_DEV }}
+        run: |
+          databricks bundle validate -t dev
+
+      - name: Validate Prod Bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_PROD }}
+        run: |
+          databricks bundle validate -t prod
+
+
+  # -----------------------------------
+  # JOB 2: DEPLOY TO DEVELOPMENT
+  # -----------------------------------
+  deploy-dev:
+    name: Deploy to Development
+    needs: validate
+    runs-on: ubuntu-latest
+
+    environment: dev
+
+    steps:
+      - name: Checkout GitHub repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Deploy Dev Asset Bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_DEV }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_DEV }}
+        run: |
+          databricks bundle deploy -t dev
+
+
+  # -----------------------------------
+  # JOB 3: PRODUCTION DEPLOYMENT
+  # -----------------------------------
+  deploy-prod:
+    name: Deploy to Production
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+
+    # Wait for approval from GitHub environment reviewer
+    environment: prod
+
+    steps:
+      - name: Checkout GitHub repository
+        uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Deploy Production Asset Bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST_PROD }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN_PROD }}
+        run: |
+          databricks bundle deploy -t prod
+
